@@ -28,7 +28,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [theme, setThemeState] = useState<Ctx["theme"]>("system");
+  const [theme, setThemeState] = useState<Ctx["theme"]>("dark");
 
   const loadMe = useCallback(async () => {
     const r = await api<{ data: Me }>("/me");

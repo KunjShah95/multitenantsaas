@@ -21,7 +21,7 @@ function Spark({ data }: { data: Array<{ d: string; c: number }> }) {
   if (!data.length) return <p className="subtle">No leads in the last 30 days.</p>;
   const max = Math.max(...data.map((d) => d.c), 1);
   return (
-    <svg viewBox={`0 0 ${data.length * 20} 60`} style={{ width: "100%", height: 80 }} role="img" aria-label="Leads added per day, last 30 days">
+    <svg viewBox={`0 0 ${Math.max(data.length, 30) * 20} 60`} preserveAspectRatio="xMinYMid meet" style={{ width: "100%", height: 80 }} role="img" aria-label="Leads added per day, last 30 days">
       {data.map((d, i) => <rect key={d.d} x={i * 20 + 3} width="14" y={60 - (d.c / max) * 56} height={(d.c / max) * 56} rx="3" fill="var(--accent)"><title>{d.d}: {d.c}</title></rect>)}
     </svg>
   );

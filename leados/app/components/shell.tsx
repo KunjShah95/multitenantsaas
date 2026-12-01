@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "../lib/auth";
+import { BookOpen, FileInput, Gauge, KanbanSquare, MapPin, Radio, Send, ShieldCheck, SlidersHorizontal, Users, Workflow, type LucideIcon } from "lucide-react";
 import { Button, Toasts } from "./ui";
 
 export const Logo = () => (
@@ -12,12 +13,12 @@ export const Logo = () => (
   </Link>
 );
 
-const NAV: Array<{ title: string; items: Array<{ href: string; label: string; perm?: string }> }> = [
-  { title: "Overview", items: [{ href: "/dashboard", label: "Dashboard" }, { href: "/pipeline", label: "Pipeline" }, { href: "/leads", label: "All leads" }] },
-  { title: "Find", items: [{ href: "/finder", label: "Lead finder" }, { href: "/composer", label: "Connector composer" }, { href: "/social", label: "Social signals" }] },
-  { title: "Capture & engage", items: [{ href: "/capture", label: "Capture forms", perm: "capture:manage" }, { href: "/outreach", label: "Outreach" }, { href: "/scoring", label: "Scoring" }] },
-  { title: "Trust", items: [{ href: "/compliance", label: "Compliance" }] },
-  { title: "Teaching", items: [{ href: "/learn", label: "Learn LeadOS" }] },
+const NAV: Array<{ title: string; items: Array<{ href: string; label: string; perm?: string; icon: LucideIcon }> }> = [
+  { title: "Overview", items: [{ href: "/dashboard", label: "Dashboard", icon: Gauge }, { href: "/pipeline", label: "Pipeline", icon: KanbanSquare }, { href: "/leads", label: "All leads", icon: Users }] },
+  { title: "Find", items: [{ href: "/finder", label: "Lead finder", icon: MapPin }, { href: "/composer", label: "Connector composer", icon: Workflow }, { href: "/social", label: "Social signals", icon: Radio }] },
+  { title: "Capture & engage", items: [{ href: "/capture", label: "Capture forms", perm: "capture:manage", icon: FileInput }, { href: "/outreach", label: "Outreach", icon: Send }, { href: "/scoring", label: "Scoring", icon: SlidersHorizontal }] },
+  { title: "Trust", items: [{ href: "/compliance", label: "Compliance", icon: ShieldCheck }] },
+  { title: "Teaching", items: [{ href: "/learn", label: "Learn LeadOS", icon: BookOpen }] },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -51,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div key={g.title}>
               <div className="side-title">{g.title}</div>
               {g.items.filter((i) => !i.perm || can(i.perm)).map((i) => (
-                <Link key={i.href} href={i.href} className="side-link" aria-current={path === i.href || path.startsWith(i.href + "/") ? "page" : undefined}>{i.label}</Link>
+                <Link key={i.href} href={i.href} className="side-link" aria-current={path === i.href || path.startsWith(i.href + "/") ? "page" : undefined}><i.icon size={16} aria-hidden="true" />{i.label}</Link>
               ))}
             </div>
           ))}
