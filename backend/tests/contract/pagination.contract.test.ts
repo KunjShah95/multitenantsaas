@@ -22,12 +22,12 @@ const app = createApp();
 
 describe("contract: list endpoints return 401 without auth (not 500 or HTML)", () => {
   const listEndpoints = [
-    "/api/v1/products",
-    "/api/v1/customers",
-    "/api/v1/quotes",
-    "/api/v1/orders",
-    "/api/v1/reports/quotes",
-    "/api/v1/health-configs",
+    "/api/v1/signals",
+    "/api/v1/leads",
+    "/api/v1/sequences",
+    "/api/v1/capture/forms",
+    "/api/v1/insights/overview",
+    "/api/v1/compliance/suppressions",
   ];
 
   for (const path of listEndpoints) {

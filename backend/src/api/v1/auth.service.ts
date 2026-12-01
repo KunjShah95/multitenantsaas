@@ -358,7 +358,7 @@ export async function createInvitation(
     const adapter = getEmailAdapter();
     await adapter.send({
       to: input.email,
-      subject: `Invitation to join ${org?.name ?? "DealFlow360"}`,
+      subject: `Invitation to join ${org?.name ?? "LeadOS"}`,
       text: `You have been invited as ${input.role}. Use token: ${raw} to accept. Expires in 7 days.`,
     });
 

@@ -1,4 +1,4 @@
--- DealFlow360 — Postgres roles for Neon (Phase 01)
+-- LeadOS — Postgres roles for Neon (Phase 01)
 -- Run once via Neon SQL editor or psql using the owner connection (DATABASE_URL_UNPOOLED).
 -- Keep credentials outside Git; only SQL template is tracked.
 

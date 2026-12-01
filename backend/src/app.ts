@@ -8,17 +8,12 @@ import { requestIdMiddleware } from "./shared/requestId.js";
 import { errorMiddleware, notFoundHandler } from "./shared/errors.js";
 import { mountHealthRoutes } from "./app/health.js";
 import { getEnv } from "./config/env.js";
-import { authRouter, portalRouter, meRouter } from "./api/v1/auth.routes.js";
-import { configRouter } from "./api/v1/config.routes.js";
-import { governanceRouter } from "./api/v1/governance.routes.js";
-import { quotesRouter } from "./api/v1/quotes.routes.js";
-import { approvalsRouter } from "./api/v1/approvals.routes.js";
-import sharesRouter from "./api/v1/shares.routes.js";
-import portalQuotesRouter from "./api/v1/portal.routes.js";
-import { ordersRouter } from "./api/v1/orders.routes.js";
-import { billingRouter } from "./api/v1/billing.routes.js";
-import { healthRouter } from "./api/v1/health.routes.js";
-import { reportsRouter } from "./api/v1/reports.routes.js";
+import { authRouter, meRouter } from "./api/v1/auth.routes.js";
+import { leadsRouter } from "./api/v1/leads.routes.js";
+import { finderRouter } from "./api/v1/finder.routes.js";
+import { captureAdminRouter, publicRouter } from "./api/v1/capture.routes.js";
+import { outreachRouter, complianceRouter } from "./api/v1/outreach.routes.js";
+import { insightsRouter } from "./api/v1/insights.routes.js";
 import { eventsRouter } from "./api/v1/events.routes.js";
 import { openapiRouter } from "./openapi/endpoint.js";
 
@@ -48,6 +43,9 @@ export function createApp() {
     }),
   );
 
+  // Public capture endpoints: open CORS, own body parsers, per-IP rate limits (see capture.routes.ts)
+  app.use("/api/v1/public", publicRouter);
+
   app.use(
     cors({
       origin: (origin, cb) => {
@@ -64,30 +62,17 @@ export function createApp() {
   // Foundation probes
   mountHealthRoutes(app);
 
-  // v1 API — Phase 02 auth & portal identity
+  // v1 API — auth & tenancy foundation
   app.use("/api/v1/auth", authRouter);
-  app.use("/api/v1/portal/auth", portalRouter);
   app.use("/api/v1/me", meRouter);
 
-  // v1 API — Phase 06 portal (must be before generic /api/v1 handlers that would intercept portal paths)
-  app.use("/api/v1/portal", portalQuotesRouter);
-
-  // v1 API — Phase 03 catalog/governance (tenant-scoped configuration)
-  app.use("/api/v1", configRouter);
-  app.use("/api/v1", governanceRouter);
-  // v1 API — Phase 04 quotes (tenant-scoped, revision-protected)
-  app.use("/api/v1", quotesRouter);
-  // v1 API — Phase 05 approvals (risk/submit/decisions/inbox/audit)
-  app.use("/api/v1", approvalsRouter);
-  // v1 API — Phase 06 shares/negotiation resolve (internal)
-  app.use("/api/v1", sharesRouter);
-  // v1 API — Phase 07 orders, fulfillment & shipments
-  app.use("/api/v1", ordersRouter);
-  // v1 API — Phase 08 subscriptions, invoices, and manual payments
-  app.use("/api/v1", billingRouter);
-  // v1 API — Phase 09 health, reports, and events
-  app.use("/api/v1", healthRouter);
-  app.use("/api/v1", reportsRouter);
+  // v1 API — LeadOS domain (all tenant-scoped, RBAC-guarded)
+  app.use("/api/v1", leadsRouter);
+  app.use("/api/v1", finderRouter);
+  app.use("/api/v1", captureAdminRouter);
+  app.use("/api/v1", outreachRouter);
+  app.use("/api/v1", complianceRouter);
+  app.use("/api/v1", insightsRouter);
   app.use("/api/v1", eventsRouter);
 
   // Phase 10 — OpenAPI spec and Swagger UI (unauthenticated, read-only)

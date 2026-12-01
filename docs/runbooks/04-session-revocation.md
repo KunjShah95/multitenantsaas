@@ -8,7 +8,7 @@ Procedure for revoking active authentication sessions in response to compromised
 
 ## Token Architecture & Revocation Mechanics
 
-DealFlow360 uses a dual-token model:
+LeadOS uses a dual-token model:
 1. **Access Token**: Short-lived JWT (15 minutes). Statelessly validated by signature and expiration.
 2. **Refresh Token**: Long-lived token stored as a cryptographic hash (`token_hash`) in the `sessions` table, sent in an `HttpOnly` cookie.
 3. **Revocation Effect**:

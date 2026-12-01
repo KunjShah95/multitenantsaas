@@ -47,7 +47,7 @@ Check HTTP health probes:
 ```bash
 # 1. Liveness
 curl -f -i https://api.yourdomain.com/healthz
-# Expected: 200 OK, {"status":"ok","app":"DealFlow360"}
+# Expected: 200 OK, {"status":"ok","app":"LeadOS"}
 
 # 2. Readiness (checks DB connectivity)
 curl -f -i https://api.yourdomain.com/readyz

@@ -31,7 +31,7 @@ export const bootstrapSchema = z
 export const invitationCreateSchema = z
   .object({
     email: z.string().email().max(255),
-    role: z.enum(["admin", "rep", "manager", "finance", "ops"]),
+    role: z.enum(["admin", "manager", "rep", "viewer"]),
   })
   .strict();
 
@@ -40,25 +40,5 @@ export const invitationAcceptSchema = z
     token: z.string().min(20).max(200),
     name: z.string().min(1).max(100),
     password: z.string().min(8).max(128),
-  })
-  .strict();
-
-export const portalRequestLinkSchema = z
-  .object({
-    email: z.string().email().max(255),
-    quoteShareToken: z.string().optional(),
-  })
-  .strict();
-
-export const portalExchangeSchema = z
-  .object({
-    token: z.string().min(20).max(200),
-  })
-  .strict();
-
-export const portalLoginSchema = z
-  .object({
-    email: z.string().email().max(255),
-    password: z.string().min(1).max(128),
   })
   .strict();

@@ -8,8 +8,8 @@ Procedure for inspecting the transactional outbox table (`outbox_events`), ident
 
 ## Background & Architecture
 
-DealFlow360 uses the **Transactional Outbox Pattern**:
-- When a domain aggregate changes (e.g. quote approved, order accepted), the state change and the corresponding domain event are committed in the **same database transaction**.
+LeadOS uses the **Transactional Outbox Pattern**:
+- When a domain aggregate changes (e.g. lead stage changed, lead created), the state change and the corresponding domain event are committed in the **same database transaction**.
 - A worker or outbox dispatcher claims pending rows with `FOR UPDATE SKIP LOCKED`.
 - Handlers MUST be idempotent: downstream consumers handle deduplication via event IDs.
 

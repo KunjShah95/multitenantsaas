@@ -83,26 +83,26 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
 
     // Ensure each tenant has a customer — use runtime transaction so RLS enforced correctly
     await withRuntimeTenantTransaction({ tenantId: tenantAId }, async (tx: any) => {
-      const existing = await tx.select().from(schema.customers).limit(1);
+      const existing = await tx.select().from(schema.leads).limit(1);
       if (existing.length === 0) {
         await tx
-          .insert(schema.customers)
-          .values({ tenantId: tenantAId, name: `Customer-A-${Date.now()}` });
+          .insert(schema.leads)
+          .values({ tenantId: tenantAId, nameKey: "probe", name: `Customer-A-${Date.now()}` });
       }
       try {
-        await tx.insert(schema.customers).values({ tenantId: tenantAId, name: "Probe Customer A" });
+        await tx.insert(schema.leads).values({ tenantId: tenantAId, nameKey: "probe", name: "Probe Customer A" });
       } catch {}
     });
 
     await withRuntimeTenantTransaction({ tenantId: tenantBId }, async (tx: any) => {
-      const existing = await tx.select().from(schema.customers).limit(1);
+      const existing = await tx.select().from(schema.leads).limit(1);
       if (existing.length === 0) {
         await tx
-          .insert(schema.customers)
-          .values({ tenantId: tenantBId, name: `Customer-B-${Date.now()}` });
+          .insert(schema.leads)
+          .values({ tenantId: tenantBId, nameKey: "probe", name: `Customer-B-${Date.now()}` });
       }
       try {
-        await tx.insert(schema.customers).values({ tenantId: tenantBId, name: "Probe Customer B" });
+        await tx.insert(schema.leads).values({ tenantId: tenantBId, nameKey: "probe", name: "Probe Customer B" });
       } catch {}
     });
   });
@@ -114,7 +114,7 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
 
   it("same tenant can read own data via withTenantTransaction (runtime role)", async () => {
     const result = await withRuntimeTenantTransaction({ tenantId: tenantAId }, async (tx: any) => {
-      return tx.select().from(schema.customers);
+      return tx.select().from(schema.leads);
     });
     expect(result.length).toBeGreaterThan(0);
     expect(result.every((r: any) => r.tenantId === tenantAId)).toBe(true);
@@ -124,7 +124,7 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
     const bCustomers = await withRuntimeTenantTransaction(
       { tenantId: tenantBId },
       async (tx: any) => {
-        return tx.select().from(schema.customers);
+        return tx.select().from(schema.leads);
       },
     );
     expect(bCustomers.length).toBeGreaterThan(0);
@@ -135,8 +135,8 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
       async (tx: any) => {
         const rows = await tx
           .select()
-          .from(schema.customers)
-          .where(eq(schema.customers.id, bCustomerId));
+          .from(schema.leads)
+          .where(eq(schema.leads.id, bCustomerId));
         return rows;
       },
     );
@@ -144,14 +144,14 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
 
     await expect(
       withRuntimeTenantTransaction({ tenantId: tenantAId }, async (tx: any) => {
-        await tx.insert(schema.customers).values({ tenantId: tenantBId, name: "Illicit Customer" });
+        await tx.insert(schema.leads).values({ tenantId: tenantBId, nameKey: "probe", name: "Illicit Customer" });
       }),
     ).rejects.toThrow();
   });
 
   it("deliberately unscoped repository attempt returns 0 rows due to RLS (no tenant set, runtime role)", async () => {
     const db = getRuntimeDb() as any;
-    const rows = await db.select().from(schema.customers).limit(5);
+    const rows = await db.select().from(schema.leads).limit(5);
     expect(rows.length).toBe(0);
   });
 
@@ -159,7 +159,7 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
     // @ts-expect-error testing missing tenant
     await expect(
       withTenantTransaction({} as unknown as { tenantId: string }, async (tx) =>
-        tx.select().from(schema.customers),
+        tx.select().from(schema.leads),
       ),
     ).rejects.toThrow(/requires tenantId/);
     // @ts-expect-error empty string
@@ -183,7 +183,7 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
     const fakeTenant = "00000000-0000-0000-0000-000000000000";
     await expect(
       withRuntimeTenantTransaction({ tenantId: fakeTenant }, async (tx: any) => {
-        await tx.insert(schema.customers).values({ tenantId: fakeTenant, name: "FK fail" });
+        await tx.insert(schema.leads).values({ tenantId: fakeTenant, nameKey: "x", name: "FK fail" });
       }),
     ).rejects.toThrow();
   });
@@ -196,7 +196,7 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
         tenantId: tenantAId,
         actorId: userAId,
         action: "test.audit",
-        entityType: "customer",
+        entityType: "lead",
         entityId: null,
       });
       await storeIdempotency(tx, {
@@ -240,7 +240,7 @@ describe("Phase 01 — Neon tenancy, RLS, constraints, audit, idempotency", () =
   it("migration works and RLS is forced", async () => {
     const pool = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED!, max: 1 });
     const r = await pool.query(
-      `SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname='customers'`,
+      `SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname='leads'`,
     );
     expect(r.rows[0].relrowsecurity).toBe(true);
     expect(r.rows[0].relforcerowsecurity).toBe(true);

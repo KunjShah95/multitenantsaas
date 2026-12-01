@@ -53,12 +53,12 @@ describe("contract: security headers", () => {
 describe("contract: 401 on protected endpoints (no token)", () => {
   const protectedRoutes: [string, string][] = [
     ["GET", "/api/v1/me"],
-    ["GET", "/api/v1/products"],
-    ["GET", "/api/v1/quotes"],
-    ["GET", "/api/v1/orders"],
-    ["GET", "/api/v1/customers"],
-    ["GET", "/api/v1/health-configs"],
-    ["GET", "/api/v1/reports/quotes"],
+    ["GET", "/api/v1/leads"],
+    ["GET", "/api/v1/signals"],
+    ["GET", "/api/v1/sequences"],
+    ["GET", "/api/v1/finder/connectors"],
+    ["GET", "/api/v1/capture/forms"],
+    ["GET", "/api/v1/insights/overview"],
   ];
 
   for (const [method, path] of protectedRoutes) {

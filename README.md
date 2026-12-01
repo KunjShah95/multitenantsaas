@@ -1,61 +1,48 @@
-# DealFlow360 — Multi-tenant SaaS (Phase 02 complete → Phase 03 ready)
+# LeadOS — find leads, capture leads, keep them clean
 
-> **Current phase:** 02 complete — Neon + Auth foundation live on `src/`. Legacy JS prototype (`index.js`/`modules/*`/`utils/*`/`services/*`/`verify*.js`/`data.*`) removed 2026-09-05 before Phase 03. All runtime paths now use TypeScript + Neon PostgreSQL.
+A multi-tenant **lead finder and capture OS** you can read end to end, with a built-in course.
 
-## Documentation
+* **Find** — composable map and social *connectors* (`pipe`, `merge`, `fallback`, `retry`, `cache`, `filter`, `dedupe`…): OpenStreetMap, Google Places, an offline sample world, synthetic social listening, and a guarded generic JSON-API connector. Build compositions visually in the **Connector composer**.
+* **Capture** — embeddable consent-aware forms (honeypot, origin allow-list, UTM attribution) and HMAC-signed webhooks for social lead ads.
+* **Qualify** — normalise → suppress → dedupe → **explainable score** → pipeline stages, tasks and activity timeline.
+* **Engage** — sequences (email, call, DM tasks) that stop on reply/unsubscribe/suppression.
+* **Stay compliant** — provenance on every lead, lawful basis + consent text, hashed suppression list, one-click unsubscribe, DSAR erasure, audit trail.
+* **Learn** — eight lessons in the app whose "Try it" buttons run the real engine.
 
-- **Design authority:** [`docs/README.md`](docs/README.md) — index of all authoritative docs
-- **Owner setup (read first):** [`docs/00-owner-setup.md`](docs/00-owner-setup.md) — Neon project, `.env` creation, secrets generation
-- **Technology decisions:** [`docs/02-technology-decisions.md`](docs/02-technology-decisions.md) — approved stack, free-tier limits, migration convention
-- **Backend architecture:** [`docs/03-backend-architecture.md`](docs/03-backend-architecture.md) — modular monolith, layer responsibilities, error envelope
-- **Frontend contract:** [`docs/FRONTEND_API.md`](docs/FRONTEND_API.md) — versioned `/api/v1` contract (future), probes, auth rules
-- **Execution plan:** [`plans/PHASES.md`](plans/PHASES.md) and [`plans/phase-00-owner-and-foundation.md`](plans/phase-00-owner-and-foundation.md)
+```
+leados/    Next.js 16 web app (dashboard, finder, composer, pipeline, social, capture, outreach, scoring, compliance, learn)
+backend/   Express + Drizzle + PostgreSQL (RLS multi-tenancy) — API and the pure-TypeScript LeadOS core in src/leados/
+docs/      architecture · connectors · capture & social · security · API · teaching guide · ops
+```
 
-## Setup (Phase 00)
+## Quick start
 
-1. **Owner prerequisites** (required before DB work) — see `docs/00-owner-setup.md`:
-   - Create Neon dev project `dealflow360-dev` and copy **pooled** `DATABASE_URL` + **direct** `DATABASE_URL_UNPOOLED` into untracked `.env`.
-   - Generate two distinct secrets: `JWT_ACCESS_SECRET`, `SESSION_PEPPER` (`openssl rand -base64 48` twice).
-   - Tell the agent: “Phase 00 prerequisites are ready; `.env` has both Neon URLs and secrets; frontend dev origin is `<origin>`.” Do not paste secrets.
+```sh
+# 1. API (needs Postgres; Neon works — see docs/testing-and-operations.md)
+cd backend && cp ../.env.example .env        # fill DATABASE_URL(s) + two generated secrets
+npm ci && npm run db:migrate && npm run db:seed && npm run dev      # http://localhost:4000
 
-2. **Local bootstrap:**
+# 2. Web
+cd ../leados && npm ci && NEXT_PUBLIC_API_URL=http://localhost:4000 npm run dev   # http://localhost:3000
+```
 
-    ```sh
-    cp .env.example .env   # fill pooled/direct URLs and generated secrets
-    npm install
-    npm run typecheck
-    npm run lint
-    npm run test:unit
-    npm run test:contract
-    npm run dev            # TypeScript foundation (src/index.ts → :4000)
-    ```
+Sign in as `alice@acme.test` (admin), `bob@acme.test` (rep) or `erin@acme.test` (viewer) — demo password in `backend/src/db/seed.ts`. The offline sample connectors work with no keys or network; they cover Austin, London, Berlin and Toronto.
 
-## Scripts (available after Phase 02)
+## Scripts (backend)
 
 | Script | Purpose |
-|---|---|
-| `npm run dev` | Watch-run TypeScript foundation (`tsx watch src/index.ts`) |
-| `npm start` | Run TypeScript foundation (`tsx src/index.ts`) |
-| `npm run build` | Compile `src/` → `dist/` via `tsc` |
-| `npm run typecheck` | `tsc --noEmit` strict check |
-| `npm run lint` / `lint:fix` | ESLint (flat config, typescript-eslint) |
-| `npm run format` / `format:fix` | Prettier check/write |
-| `npm run test` / `test:unit` / `test:contract` | Vitest + Supertest (unit & contract) |
-| `npm run db:migrate` / `db:seed` | Apply migrations / idempotent demo seed (Neon) |
+| --- | --- |
+| `npm run dev` / `start` | Run the API (`tsx`) |
+| `npm run typecheck` · `lint` · `build` | Static checks / compile |
+| `npm run test:unit` · `test:contract` | No database needed |
+| `npm run test:integration` | Needs Postgres; provisions fresh tenants per run |
+| `npm run db:migrate` · `db:seed` | Apply migrations / demo data |
+| `npm run build:openapi` | Emit `dist/openapi.json` (also served at `/api/v1/openapi.json`) |
 
-## Probes
+## Data, ethics and licences
 
-- `GET /healthz` — liveness, always `200 { status:"ok" }`
-- `GET /readyz` — readiness, checks Neon pool when `DATABASE_URL` is set
+Teaching data is synthetic (`.example` domains, fictional phone ranges). Real connectors carry their licence onto each lead (OSM: ODbL; Google: platform terms). LeadOS does not scrape logged-in social content; social data enters via official APIs, inbound lead ads, or people contacting you. See [docs/security-and-compliance.md](docs/security-and-compliance.md). Not legal advice.
 
-All errors use one envelope: `{ error: { code, message, details?, requestId } }` and `x-request-id` is echoed/set on every response. See `docs/03-backend-architecture.md` and `src/shared/errors.ts:1`.
+## History
 
-## Environment
-
-Template at `.env.example` (tracked) with safe placeholders; real `.env` is git-ignored. Validation in `src/config/env.ts:1` (Zod) fails closed in `NODE_ENV=production` and tolerates missing `DATABASE_URL` in development until Phase 1 — so `npm run dev:ts` starts without a DB.
-
-## What Phase 02 completed
-
-- Neon PostgreSQL with Drizzle migrations, RLS-ready tenant isolation, audit/outbox/idempotency (`src/db/*`)
-- Secure auth: Argon2id, JWT access + opaque refresh rotation, sessions, invitations, portal magic-link, RBAC middleware (`src/auth/*`, `src/api/v1/auth*`)
-- Legacy prototype fully removed — no `utils/db.js`, `data.db`, or alternative persistence remains
+This codebase began as DealFlow360, a quote-to-cash SaaS. Its tenancy, auth, RLS, audit, outbox and rate-limit foundation is reused unchanged; the quoting, billing, orders and customer-portal domains were removed (see git history, and migration `0015_leados_drop_quoting.sql`).

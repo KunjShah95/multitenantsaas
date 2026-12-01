@@ -43,9 +43,9 @@ export const apiRateLimiter = createRateLimiter({
   message: "Request rate exceeded. Please slow down.",
 });
 
-/** Public / portal endpoints limiter */
-export const portalRateLimiter = createRateLimiter({
+/** Public capture endpoints limiter (per IP) */
+export const captureRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  message: "Too many portal requests. Please try again later.",
+  message: "Too many submissions. Please try again later.",
 });

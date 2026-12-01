@@ -8,13 +8,9 @@ import {
   bootstrapSchema,
   invitationCreateSchema,
   invitationAcceptSchema,
-  portalRequestLinkSchema,
-  portalExchangeSchema,
 } from "./auth.schemas.js";
 import * as service from "./auth.service.js";
-import { requestPortalLink, exchangePortalLink } from "../../auth/portal.js";
-import { getPortalCookieOptions } from "../../auth/session.js";
-import { authRateLimiter as authLimiter, portalRateLimiter as portalLimiter } from "../../shared/rateLimiter.js";
+import { authRateLimiter as authLimiter } from "../../shared/rateLimiter.js";
 
 export const authRouter = Router();
 
@@ -190,58 +186,6 @@ authRouter.post("/invitations/accept", authLimiter, async (req, res, next) => {
         membership: result.membership,
       },
     });
-  } catch (e) {
-    next(e);
-  }
-});
-
-// Portal routes under same router but prefixed /portal/auth — mount separately below
-export const portalRouter = Router();
-
-// POST /api/v1/portal/auth/request-link
-portalRouter.post("/request-link", portalLimiter, async (req, res, next) => {
-  try {
-    const parsed = portalRequestLinkSchema.safeParse(req.body);
-    if (!parsed.success)
-      throw new ApiError(400, "BAD_REQUEST", "Invalid input", parsed.error.flatten());
-    await requestPortalLink(parsed.data.email);
-    // Neutral 202 regardless of existence
-    res.status(202).json({ data: { message: "If an account exists, a link has been sent" } });
-  } catch (e) {
-    next(e);
-  }
-});
-
-// POST /api/v1/portal/auth/exchange-link
-portalRouter.post("/exchange-link", portalLimiter, async (req, res, next) => {
-  try {
-    const parsed = portalExchangeSchema.safeParse(req.body);
-    if (!parsed.success)
-      throw new ApiError(400, "BAD_REQUEST", "Invalid input", parsed.error.flatten());
-    const result = await exchangePortalLink(parsed.data.token);
-    const cookieOpts = getPortalCookieOptions();
-    res.cookie("portal_token", result.portalToken, {
-      httpOnly: cookieOpts.httpOnly,
-      secure: cookieOpts.secure,
-      sameSite: cookieOpts.sameSite,
-      path: "/",
-      maxAge: cookieOpts.maxAge,
-    });
-    res.json({ data: { tenantId: result.tenantId, contactId: result.contactId } });
-  } catch (e) {
-    next(e);
-  }
-});
-
-// POST /api/v1/portal/auth/login — stub: contacts have no password yet, return neutral error without leaking existence
-portalRouter.post("/login", portalLimiter, async (req, res, next) => {
-  try {
-    // Validate shape but always return 401 without revealing existence
-    const { portalLoginSchema } = await import("./auth.schemas.js");
-    const parsed = portalLoginSchema.safeParse(req.body);
-    if (!parsed.success)
-      throw new ApiError(400, "BAD_REQUEST", "Invalid input", parsed.error.flatten());
-    throw new ApiError(401, "UNAUTHORIZED", "Invalid credentials — use magic link");
   } catch (e) {
     next(e);
   }

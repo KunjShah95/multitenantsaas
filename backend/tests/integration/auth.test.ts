@@ -266,7 +266,7 @@ describe("Phase 02 — Auth & Authorization (Neon-backed)", () => {
     await db.insert(invitations).values({
       tenantId: org.id,
       email: validEmail,
-      role: "finance",
+      role: "viewer",
       tokenHash: hash2,
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       createdBy: (
@@ -275,116 +275,19 @@ describe("Phase 02 — Auth & Authorization (Neon-backed)", () => {
     });
     const accept2 = await request(app)
       .post("/api/v1/auth/invitations/accept")
-      .send({ token: raw2, name: "Finance User", password: "Password123!" });
+      .send({ token: raw2, name: "Viewer User", password: "Password123!" });
     expect(accept2.status).toBe(201);
-    expect(accept2.body.data.membership.role).toBe("finance");
+    expect(accept2.body.data.membership.role).toBe("viewer");
     expect(accept2.body.data.accessToken).toBeDefined();
     // Token reuse should 409 or 400
     const reuse = await request(app)
       .post("/api/v1/auth/invitations/accept")
-      .send({ token: raw2, name: "Finance User2", password: "Password123!" });
+      .send({ token: raw2, name: "Viewer User2", password: "Password123!" });
     expect([409, 400]).toContain(reuse.status);
   });
 
-  it("POST /api/v1/portal/auth/request-link — neutral 202 for unknown and known email, no token leakage", async () => {
-    const unknown = await request(app)
-      .post("/api/v1/portal/auth/request-link")
-      .send({ email: "unknown-portal@test.local" });
-    expect(unknown.status).toBe(202);
-    expect(unknown.body.data.message).toMatch(/If an account exists/);
-    expect(JSON.stringify(unknown.body)).not.toMatch(/token/i);
-
-    // Ensure known contact also 202 and leaked token not in response
-    // Create a customer and contact for acme
-    const db = getDbRaw();
-    const org = (
-      await db
-        .select()
-        .from((await import("../../src/db/schema/index.js")).organizations)
-        .where(eq((await import("../../src/db/schema/index.js")).organizations.slug, "acme"))
-        .limit(1)
-    )[0]!;
-    const cust = (
-      await db
-        .select()
-        .from((await import("../../src/db/schema/index.js")).customers)
-        .where(eq((await import("../../src/db/schema/index.js")).customers.tenantId, org.id))
-        .limit(1)
-    )[0]!;
-    const contactEmail = `portal-${Date.now()}@test.local`;
-    const { customerContacts } = await import("../../src/db/schema/index.js");
-    await db
-      .insert(customerContacts)
-      .values({ tenantId: org.id, customerId: cust.id, name: "Portal User", email: contactEmail });
-
-    const known = await request(app)
-      .post("/api/v1/portal/auth/request-link")
-      .send({ email: contactEmail });
-    expect(known.status).toBe(202);
-    expect(JSON.stringify(known.body)).not.toContain(contactEmail); // no leakage of token
-  });
-
-  it("POST /api/v1/portal/auth/exchange-link — single-use and expired fails", async () => {
-    const db = getDbRaw();
-    const org = (
-      await db
-        .select()
-        .from((await import("../../src/db/schema/index.js")).organizations)
-        .where(eq((await import("../../src/db/schema/index.js")).organizations.slug, "acme"))
-        .limit(1)
-    )[0]!;
-    const cust = (
-      await db
-        .select()
-        .from((await import("../../src/db/schema/index.js")).customers)
-        .where(eq((await import("../../src/db/schema/index.js")).customers.tenantId, org.id))
-        .limit(1)
-    )[0]!;
-    const contactEmail = `portal-exchange-${Date.now()}@test.local`;
-    const { customerContacts, portalMagicLinks } = await import("../../src/db/schema/index.js");
-    const [contact] = await db
-      .insert(customerContacts)
-      .values({ tenantId: org.id, customerId: cust.id, name: "Exchange User", email: contactEmail })
-      .returning();
-
-    // Create magic link with known raw
-    const raw = generateOpaqueToken(32);
-    const hash = hashToken(raw);
-    await db.insert(portalMagicLinks).values({
-      tenantId: org.id,
-      contactId: contact!.id,
-      tokenHash: hash,
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
-    });
-
-    const exchange = await request(app)
-      .post("/api/v1/portal/auth/exchange-link")
-      .send({ token: raw });
-    expect(exchange.status).toBe(200);
-    const cookies = exchange.headers["set-cookie"] as unknown as string[];
-    expect(cookies.find((c) => c.startsWith("portal_token="))).toBeDefined();
-
-    // Single-use: second exchange fails
-    const reuse = await request(app).post("/api/v1/portal/auth/exchange-link").send({ token: raw });
-    expect(reuse.status).toBe(401);
-
-    // Expired token fails
-    const rawExp = generateOpaqueToken(32);
-    const hashExp = hashToken(rawExp);
-    await db.insert(portalMagicLinks).values({
-      tenantId: org.id,
-      contactId: contact!.id,
-      tokenHash: hashExp,
-      expiresAt: new Date(Date.now() - 1000),
-    });
-    const expired = await request(app)
-      .post("/api/v1/portal/auth/exchange-link")
-      .send({ token: rawExp });
-    expect(expired.status).toBe(401);
-  });
-
   it("CORS and security headers — helmet and allowlist", async () => {
-    const res = await request(app).get("/healthz").set("Origin", "http://localhost:5173");
+    const res = await request(app).get("/healthz").set("Origin", process.env.APP_ORIGIN ?? "http://localhost:3000");
     expect(res.headers["x-dns-prefetch-control"]).toBeDefined();
     expect(res.headers["access-control-allow-credentials"]).toBe("true");
 

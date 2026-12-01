@@ -9,8 +9,8 @@ const app = createApp();
 
 const port = env.PORT;
 app.listen(port, () => {
-  logger.info({ port, env: env.NODE_ENV }, `DealFlow360 foundation on :${port}`);
+  logger.info({ port, env: env.NODE_ENV }, `LeadOS API on :${port}`);
   // Keep console for environments without pino-pretty
    
-  console.log(`DealFlow360 foundation on :${port} (NODE_ENV=${env.NODE_ENV})`);
+  console.log(`LeadOS API on :${port} (NODE_ENV=${env.NODE_ENV})`);
 });

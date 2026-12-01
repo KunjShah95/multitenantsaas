@@ -30,7 +30,7 @@ export const invitations = pgTable(
   (t) => [
     index("invitations_tenant_idx").on(t.tenantId),
     uniqueIndex("invitations_tenant_email_pending_unique").on(t.tenantId, t.email),
-    check("invitations_role_check", sql`${t.role} IN ('admin','rep','manager','finance','ops')`),
+    check("invitations_role_check", sql`${t.role} IN ('admin','manager','rep','viewer')`),
     check("invitations_expires_check", sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 );

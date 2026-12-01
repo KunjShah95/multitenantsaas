@@ -7,7 +7,7 @@ export function mountHealthRoutes(app: Express) {
   app.get("/healthz", (_req: Request, res: Response) => {
     res.status(200).json({
       status: "ok",
-      app: "DealFlow360",
+      app: "LeadOS",
       time: new Date().toISOString(),
     });
   });
@@ -52,6 +52,6 @@ export function mountHealthRoutes(app: Express) {
 
   // Legacy alias for backwards compat (existing verify scripts use /health)
   app.get("/health", (_req: Request, res: Response) => {
-    res.json({ ok: true, app: "DealFlow360", time: new Date().toISOString() });
+    res.json({ ok: true, app: "LeadOS", time: new Date().toISOString() });
   });
 }

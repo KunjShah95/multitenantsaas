@@ -59,14 +59,3 @@ export function getRefreshCookieOptions(): CookieOptions {
     maxAge: REFRESH_TTL_MS,
   };
 }
-
-export function getPortalCookieOptions(): CookieOptions {
-  const isProd = process.env.NODE_ENV === "production";
-  return {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: "lax",
-    path: "/",
-    maxAge: REFRESH_TTL_MS,
-  };
-}

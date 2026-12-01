@@ -4,7 +4,7 @@ import { z } from "zod";
 extendZodWithOpenApi(z);
 
 /**
- * Central OpenAPI registry for DealFlow360 v1 API.
+ * Central OpenAPI registry for LeadOS v1 API.
  *
  * Registers Zod schemas and paths to generate an OpenAPI 3.1 document.
  * The document is served at GET /api/v1/openapi.json (unauthenticated, read-only).
@@ -64,7 +64,7 @@ export const LoginResponseSchema = registry.register(
       }),
       membership: z.object({
         id: z.string().uuid(),
-        role: z.enum(["admin", "rep", "manager", "finance", "ops"]),
+        role: z.enum(["admin", "manager", "rep", "viewer"]),
       }),
     }),
   }),
@@ -76,7 +76,7 @@ export const HealthzResponseSchema = registry.register(
   "HealthzResponse",
   z.object({
     status: z.literal("ok"),
-    app: z.string().openapi({ example: "DealFlow360" }),
+    app: z.string().openapi({ example: "LeadOS" }),
     time: z.string().datetime().openapi({ example: "2026-09-05T12:00:00.000Z" }),
   }),
 );
@@ -191,6 +191,38 @@ registry.registerPath({
   },
 });
 
+
+// ── LeadOS domain ─────────────────────────────────────────────────────────────
+const dataEnvelope = z.object({ data: z.unknown() });
+const ok = (description: string) => ({ 200: { description, content: { "application/json": { schema: dataEnvelope } } }, 401: { description: "Unauthorized", content: { "application/json": { schema: ErrorEnvelopeSchema } } } });
+
+const leadOsPaths: Array<[("get" | "post" | "put" | "patch" | "delete"), string, string, string, boolean]> = [
+  ["get", "/api/v1/leads", "List/search leads (filters: q, stage, category, source, minScore, owner, sort; limit/offset)", "Leads", true],
+  ["post", "/api/v1/leads", "Create a lead manually (runs normalise → suppression → dedupe → score)", "Leads", true],
+  ["get", "/api/v1/leads/{id}", "Lead detail with activities, tasks, signals and enrollments", "Leads", true],
+  ["patch", "/api/v1/leads/{id}", "Update stage, owner, tags, notes, do-not-contact", "Leads", true],
+  ["delete", "/api/v1/leads/{id}", "Archive, or erase with ?erase=true (DSAR) — adds suppression hashes", "Leads", true],
+  ["post", "/api/v1/leads/import", "Import leads from CSV with a column mapping (supports dryRun)", "Leads", true],
+  ["get", "/api/v1/leads-export.csv", "Export leads as CSV (do-not-contact excluded, formula-injection safe)", "Leads", true],
+  ["get", "/api/v1/finder/connectors", "Connector catalog, starter recipes and field metadata", "Finder", true],
+  ["post", "/api/v1/finder/run", "Run a composed connector recipe in preview or ingest mode", "Finder", true],
+  ["get", "/api/v1/finder/recipes", "Saved recipes", "Finder", true],
+  ["get", "/api/v1/signals", "Social signal inbox ordered by intent", "Social", true],
+  ["post", "/api/v1/signals/{id}/promote", "Promote a social signal to a lead", "Social", true],
+  ["get", "/api/v1/capture/forms", "Capture forms and webhook endpoints (with embed snippet)", "Capture", true],
+  ["post", "/api/v1/capture/forms", "Create a capture form or webhook endpoint", "Capture", true],
+  ["get", "/api/v1/public/forms/{key}", "Public form definition for embeds", "Public", false],
+  ["post", "/api/v1/public/forms/{key}/submit", "Public form submission (honeypot, consent, origin allow-list, rate limited)", "Public", false],
+  ["post", "/api/v1/public/webhooks/{key}", "Inbound social/lead-ad webhook, HMAC-SHA256 signed (X-LeadOS-Signature)", "Public", false],
+  ["get", "/api/v1/sequences", "Outreach sequences", "Outreach", true],
+  ["post", "/api/v1/outreach/run-due", "Process due sequence steps (suppression-gated)", "Outreach", true],
+  ["get", "/api/v1/compliance/suppressions", "Suppression list (hashed values only)", "Compliance", true],
+  ["get", "/api/v1/insights/overview", "Funnel, sources, grades, signals and task metrics", "Insights", true],
+];
+for (const [method, path, summary, tag, authed] of leadOsPaths) {
+  registry.registerPath({ method, path, summary, tags: [tag], security: authed ? undefined : [], responses: ok("Success") });
+}
+
 // ── Document generator ────────────────────────────────────────────────────────
 
 export function generateOpenApiDocument() {
@@ -198,11 +230,11 @@ export function generateOpenApiDocument() {
   return generator.generateDocument({
     openapi: "3.1.0",
     info: {
-      title: "DealFlow360 API",
+      title: "LeadOS API",
       version: "1.0.0",
       description:
-        "DealFlow360 multi-tenant B2B deal flow management API. " +
-        "See docs/FRONTEND_API.md for the complete frontend integration guide.",
+        "LeadOS multi-tenant lead finder and capture API: composable map and social connectors, inbound capture, scoring, outreach and compliance. " +
+        "See docs/FRONTEND_API.md for the frontend integration guide.",
     },
     servers: [{ url: "/", description: "Current host" }],
     security: [],
